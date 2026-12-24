@@ -18,6 +18,7 @@ def main() -> None:
     fairness_path = ROOT / "reports" / "fairness.json"
     if fairness_path.exists():
         fairness = json.loads(fairness_path.read_text(encoding="utf-8"))
+    limits = (ROOT / "docs" / "model_card_limits.md").read_text(encoding="utf-8").rstrip()
     text = f"""# Fiche modèle — AML Intelligence
 
 Date : {date.today().isoformat()}
@@ -47,11 +48,7 @@ Le graphique global est `reports/shap_global.png` lorsqu'il a été généré.
 {json.dumps(fairness, indent=2)}
 ```
 
-## Limites
-Labels issus d'un générateur synthétique. Une alerte est un signal à vérifier, pas une preuve d'irrégularité.
-
-## Revue humaine
-Obligatoire. Toute décision est enregistrée dans le journal `decisions`.
+{limits}
 """
     (ROOT / "MODEL_CARD.md").write_text(text, encoding="utf-8")
     print("MODEL_CARD.md écrit.")

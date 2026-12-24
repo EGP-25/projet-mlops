@@ -68,3 +68,7 @@ python scripts/rollback.py 2
 ```
 
 `daily_runs` garde une ligne par jour. Pour afficher les compteurs de la version remise en service, relancer `python -m aml.flows.daily_scoring --from 2022-09-10 --to 2022-09-10` : les alertes existantes ne sont pas dupliquées.
+
+## Limite : les formats de paiement
+
+Le jour du test, 416 des 442 transactions positives sont des virements ACH. La version 2 retrouve 54,8 % des positifs ACH au-dessus du seuil, et aucun des 26 autres. La version 1 avait la même limite (13,7 % des positifs ACH, aucun des autres). C'est en partie une propriété du générateur synthétique. Un analyste ne doit pas conclure qu'un virement d'un autre format est sans risque. Détail : `reports/fairness.json`.

@@ -66,6 +66,8 @@ def test_score_valid_and_invalid(client: TestClient, champion_dir: Path) -> None
     assert ok.status_code == 200
     body = ok.json()
     assert 0.0 <= body["risk_score"] <= 1.0
+    assert "raw_score" in body
+    assert isinstance(body["raw_score"], float)
     assert len(body["reasons"]) <= 3
     missing = {"tx_id": 1, "features": {}}
     assert client.post("/v1/score", json=missing, headers=headers).status_code == 422

@@ -41,3 +41,16 @@ def model_dir() -> Path:
 def db_path() -> Path:
     load_local_env()
     return Path(os.environ.get("AML_DB_PATH", str(ROOT / "data" / "app" / "aml.db")))
+
+
+def ranking_mode() -> str:
+    """Mode de classement servi. Le défaut reste officiel, jamais expérimental."""
+    from aml.alerts.ranking import OFFICIAL_RANKING, require_ranking_method
+    from aml.config import load_params
+
+    load_local_env()
+    override = os.environ.get("AML_RANKING_MODE", "").strip()
+    if override:
+        return require_ranking_method(override)
+    configured = load_params().get("alerts", {}).get("ranking_method", OFFICIAL_RANKING)
+    return require_ranking_method(str(configured))

@@ -49,6 +49,19 @@ automl:
 
 alerts:
   budget_per_day: 300
+  ranking_method: official
+
+investigation:
+  transactions_path: data/interim/transactions.parquet
+  hop_limit: 2
+  max_nodes: 24
+  max_edges: 40
+  max_cycles: 8
+  default_priority: medium
+  fan_min_counterparties: 3
+  rapid_movement_hours: 24
+  rapid_movement_ratio: 0.5
+  community_seed: 42
 
 gate:
   min_recall_at_k_valid: 0.0055658627087198514

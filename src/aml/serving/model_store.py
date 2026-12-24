@@ -56,6 +56,7 @@ class ModelStore:
         features = self.schema["features"]
         matrix = self.preprocessor.transform(frame)
         scores = self.model.predict_proba(matrix)[:, 1]
+        raw_scores = raw_score_vector(self.model, matrix)
         shap_values = explain_matrix(self.model, matrix) if explain else None
         version = str(self.info.get("model_version", "unknown"))
         results = []
@@ -73,6 +74,7 @@ class ModelStore:
                 {
                     "tx_id": tx_id,
                     "risk_score": float(score),
+                    "raw_score": float(raw_scores[i]),
                     "is_alert": float(score) >= self.threshold,
                     "threshold": self.threshold,
                     "reasons": reason_payload,
@@ -80,3 +82,16 @@ class ModelStore:
                 }
             )
         return results
+
+
+def raw_score_vector(model, matrix):
+    """Extrait le score brut LightGBM, avant la sigmoïde de predict_proba."""
+    if hasattr(model, "predict"):
+        try:
+            return model.predict(matrix, raw_score=True)
+        except TypeError:
+            pass
+    booster = getattr(model, "booster_", None)
+    if booster is not None:
+        return booster.predict(matrix, raw_score=True)
+    raise RuntimeError("Score brut LightGBM indisponible.")

@@ -62,7 +62,7 @@ dvc remote modify onedrive url <chemin-local-du-dossier-synchronise>
 dvc pull
 ```
 
-`artifacts/champion` est suivi par DVC, pas par Git. Si le remote n'est pas joignable, `docs/DATA_CARD.md` donne la source, les noms de fichiers et les empreintes SHA-256.
+`artifacts/champion` et `artifacts/versions` sont suivis par DVC, pas par Git. Si le remote n'est pas joignable, `docs/DATA_CARD.md` donne la source, les noms de fichiers et les empreintes SHA-256.
 
 La queue du jeu après le 10 septembre 2022 est exclue (`data.end_date`). Le budget d'alertes est K = 300 par jour. La référence `baseline_v0` a un `recall_at_k` test de 0,0136 ; les seuils de promotion sont fixés à ce niveau dans `params.yaml`.
 
@@ -84,9 +84,9 @@ Voir `docs/architecture.md` pour l'état implémenté, qui fait foi par rapport 
 
 `reports/baseline_metrics.json` contient la référence : `recall_at_k` test = 0,0136, `max_recall_at_k` test = 0,6787, `pr_auc` test = 0,0229.
 
-Le candidat LightGBM, évalué une seule fois sur le test, donne `recall_at_k` = 0,1199, `precision_at_k` = 0,1767, `max_recall_at_k` = 0,6787, `pr_auc` = 0,0809 et `circuit_recall_at_k` = 0,2742. Le gain de `recall_at_k` contre `baseline_v0` est 0,1063. `logreg_full` obtient `recall_at_k` test = 0,0656. Détail : `reports/metrics.json`.
+Le modèle servi est la version 2, un XGBoost. Sur le test (2022-09-10) : `recall_at_k` = 0,4434, `precision_at_k` = 0,6533, `max_recall_at_k` = 0,6787, `pr_auc` = 0,5064 et `circuit_recall_at_k` = 0,7984. La version 1, un LightGBM, obtenait `recall_at_k` = 0,1199 et `pr_auc` = 0,0809. `logreg_full` obtient `recall_at_k` = 0,0656. Détail : `reports/metrics.json`.
 
-La grille MLflow a 20 runs comparables en plus de l'entraînement principal. Le meilleur `recall_at_k` de validation est XGBoost (`xgb-6-0.05`, 0,3766). Le champion servi reste le candidat LightGBM déjà évalué sur le test : le test n'a pas été relu pour choisir un autre modèle.
+La grille MLflow a 20 runs comparables en plus des entraînements principaux. Le choix entre les deux modèles a été fait sur la validation, puis confirmé sur le 2022-09-09, un jour absent des trois jeux, avec une règle fixée avant le calcul : `recall_at_k` 0,2043 pour XGBoost contre 0,0525 pour LightGBM. Les résultats varient beaucoup selon le jour. Détail, surapprentissage et retour arrière : `docs/model_v2_xgboost.md`.
 
 ## Limites
 

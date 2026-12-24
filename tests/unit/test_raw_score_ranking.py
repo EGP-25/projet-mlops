@@ -20,6 +20,7 @@ from aml.serving.model_store import ModelStore, raw_score_vector
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 CHAMPION = ROOT / "artifacts" / "champion"
+VERSION_1 = ROOT / "artifacts" / "versions" / "1"
 METRICS = ROOT / "reports" / "metrics.json"
 
 
@@ -38,7 +39,7 @@ def _alert(**overrides) -> dict:
     return payload
 
 
-def test_raw_score_is_extracted_from_lightgbm(tmp_path: Path) -> None:
+def test_raw_score_is_extracted_from_model(tmp_path: Path) -> None:
     from make_mini_champion import write_champion
 
     target = write_champion(tmp_path / "mini")
@@ -224,9 +225,9 @@ def test_ranking_score_is_not_a_probability() -> None:
     assert payload["ranking_score"] > 1.0
 
 
-@pytest.mark.skipif(not (CHAMPION / "model.joblib").exists(), reason="champion absent")
-def test_champion_raw_score_separates_saturated_probabilities() -> None:
-    store = ModelStore(CHAMPION)
+@pytest.mark.skipif(not (VERSION_1 / "model.joblib").exists(), reason="version 1 absente")
+def test_version_1_raw_score_separates_saturated_probabilities() -> None:
+    store = ModelStore(VERSION_1)
     store.load()
     test_path = ROOT / "data" / "processed" / "test.parquet"
     if not test_path.exists():
@@ -246,12 +247,21 @@ def test_champion_raw_score_separates_saturated_probabilities() -> None:
     assert all(item["risk_score"] == 1.0 for item in ordered)
 
 
+def test_version_1_archive_is_unchanged() -> None:
+    """Le retour arrière doit remettre exactement l'ancien champion LightGBM."""
+    path = VERSION_1 / "model.joblib"
+    if not path.exists():
+        pytest.skip("version 1 absente")
+    digest = "72028d0d32817ce90042ba2268775287bafbbc82e0fed83d58f43b040707dc7f"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
+
+
 def test_champion_and_official_metrics_are_unchanged() -> None:
     expected = {
-        CHAMPION / "model.joblib": "72028d0d32817ce90042ba2268775287bafbbc82e0fed83d58f43b040707dc7f",
-        CHAMPION / "preprocessor.joblib": "19ef245eb52c07e2cf7fd268cda15dc7970628d1806817eea1170b33a22b9557",
-        CHAMPION / "threshold.json": "6c0a683eea426bafbf968752769b2221be430985d07a6756538fb58075552888",
-        METRICS: "709d068fa1ad016947ffe9bcf37fe81d5d11ad3591bbcd0177ad59085a899657",
+        CHAMPION / "model.joblib": "72186cdf4696fb5005f54f2166fd82b93271a4f53224b8f22e9068f610c59477",
+        CHAMPION / "preprocessor.joblib": "47d3283277da2b88419092ba29f34abcc03f2d13d1d91a97c66f44f4410077e3",
+        CHAMPION / "threshold.json": "9ff1cfbd810cfa3c5aa3ad5e5d44522a8f511208580456d64f3d00ec85c859ba",
+        METRICS: "331c3f71d0785b043acd60c4be6c296e186865453fad9f1a65ee5be4e502cc72",
     }
     for path, digest in expected.items():
         if not path.exists():
@@ -262,5 +272,5 @@ def test_champion_and_official_metrics_are_unchanged() -> None:
         assert hashlib.sha256(payload).hexdigest() == digest
     metrics = json.loads(METRICS.read_text(encoding="utf-8"))
     assert metrics["k"] == 300
-    assert metrics["roc_auc"] == 0.9148402970666824
-    assert metrics["recall_at_k"] == 0.11990950226244344
+    assert metrics["roc_auc"] == 0.983755100409661
+    assert metrics["recall_at_k"] == 0.4434389140271493

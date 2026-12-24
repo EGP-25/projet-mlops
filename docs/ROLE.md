@@ -77,14 +77,15 @@ Le dépôt public est `https://github.com/EGP-25/projet-mlops`. La CI GitHub du 
 
 ## Résultat utile à retenir
 
-Sur le test, lu une seule fois, le champion LightGBM retrouve davantage de cas dans les 300 alertes quotidiennes que la référence simple :
+Sur le test, le champion XGBoost (version 2) retrouve davantage de cas dans les 300 alertes quotidiennes que la référence simple :
 
 | Modèle | recall_at_k test | precision_at_k test | pr_auc test |
 |---|---|---|---|
 | baseline_v0 | 0,0136 | 0,0200 | 0,0229 |
-| LightGBM champion | 0,1199 | 0,1767 | 0,0809 |
+| v1 LightGBM | 0,1199 | 0,1767 | 0,0809 |
+| v2 XGBoost, champion | 0,4434 | 0,6533 | 0,5064 |
 
-`recall_at_k` est la part des transactions positives retrouvées parmi les K meilleures alertes de chaque jour. `circuit_recall_at_k` du champion vaut 0,2742. Ces chiffres portent sur la période retenue, jusqu'au 10 septembre 2022.
+`recall_at_k` est la part des transactions positives retrouvées parmi les K meilleures alertes de chaque jour. `circuit_recall_at_k` du champion vaut 0,7984. Ces chiffres portent sur la période retenue, jusqu'au 10 septembre 2022.
 
 ## Limites à dire clairement
 
@@ -93,7 +94,7 @@ Sur le test, lu une seule fois, le champion LightGBM retrouve davantage de cas d
 - Pas de magasin de features en ligne.
 - La cible locale de latence p95 ≤ 100 ms n'est pas tenue sur le protocole complet.
 - Le remote DVC actuel est le dossier OneDrive de la machine de développement.
-- Le registre MLflow n'a pour l'instant qu'une version enregistrée, le champion 1.
+- Les résultats varient beaucoup selon le jour : `recall_at_k` 0,2043 le 2022-09-09, 0,4434 le 2022-09-10.
 
 ## Où lire ensuite
 

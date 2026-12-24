@@ -1,16 +1,16 @@
 {
   "k": 300,
-  "threshold": 0.9999999999994671,
-  "pr_auc": 0.08094627731212344,
-  "roc_auc": 0.9148402970666824,
-  "recall_at_k": 0.11990950226244344,
-  "precision_at_k": 0.17666666666666667,
+  "threshold": 0.06649813055992126,
+  "pr_auc": 0.5064034075689128,
+  "roc_auc": 0.983755100409661,
+  "recall_at_k": 0.4434389140271493,
+  "precision_at_k": 0.6533333333333333,
   "max_recall_at_k": 0.6787330316742082,
   "end_date": "2022-09-10",
   "n_test": 208325,
   "test_positives": 442,
-  "circuit_recall_at_k": 0.27419354838709675,
+  "circuit_recall_at_k": 0.7983870967741935,
   "baseline_v0_recall_at_k": 0.013574660633484163,
-  "gain_vs_baseline_v0": 0.10633484162895929,
+  "gain_vs_baseline_v0": 0.42986425339366513,
   "logreg_full_recall_at_k": 0.06561085972850679
 }

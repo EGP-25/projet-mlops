@@ -27,3 +27,17 @@ def test_insert_is_idempotent_and_decisions_append() -> None:
     current = repo.get_alert(alert["alert_id"])
     assert current["last_decision"] == "accepted"
     assert current["status"] == "closed"
+
+
+def test_case_keeps_events_and_one_alert() -> None:
+    repo = AlertRepository(":memory:")
+    repo.insert_alerts([_alert()])
+    alert_id = repo.list_alerts()[0]["alert_id"]
+    created = repo.create_case(alert_id, "ana1", "Alerte de test", "medium")
+    again = repo.create_case(alert_id, "ana1", "Autre titre", "high")
+    assert again["case_id"] == created["case_id"]
+    updated = repo.add_case_event(created["case_id"], "ana1", "start", "revue du voisinage")
+    assert updated["status"] == "investigating"
+    assert [event["action"] for event in updated["events"]] == ["open", "start"]
+    closed = repo.add_case_event(created["case_id"], "ana1", "close", "terminé")
+    assert closed["status"] == "closed"

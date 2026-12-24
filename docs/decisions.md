@@ -10,3 +10,5 @@
 | 2026-12-22 | `automl.time_budget_s = 120` | Écart local par rapport aux 600 s de la spécification, pour rester utilisable sur ce poste. |
 | 2026-12-22 | gates fixés au niveau de `baseline_v0` | valid 0,0056 et test 0,0136, mesurés après ingest. Un candidat doit au moins égaler la référence. |
 | 2026-12-22 | source Hugging Face | Pas d'identifiants Kaggle sur le poste ; empreintes SHA-256 conservées. |
+| 2026-12-24 | arbitrage sur le 2022-09-09 | Jour absent du train, de la validation et du test. Règle fixée avant le calcul : `recall_at_k` et `pr_auc` supérieurs. |
+| 2026-12-24 | XGBoost promu en version 2 | Arbitrage : `recall_at_k` 0,2043 contre 0,0525, `pr_auc` 0,1971 contre 0,0199. Test lu une fois, après le choix : `recall_at_k` 0,4434. |

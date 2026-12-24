@@ -225,20 +225,20 @@ def test_service_key_keeps_aml_console_contract(secure_client: TestClient) -> No
 def test_champion_and_official_metrics_unchanged() -> None:
     metrics = json.loads(METRICS.read_text(encoding="utf-8"))
     assert metrics["k"] == 300
-    assert metrics["threshold"] == 0.9999999999994671
-    assert metrics["roc_auc"] == 0.9148402970666824
-    assert metrics["recall_at_k"] == 0.11990950226244344
-    assert _sha256(METRICS) == "709d068fa1ad016947ffe9bcf37fe81d5d11ad3591bbcd0177ad59085a899657"
+    assert metrics["threshold"] == 0.06649813055992126
+    assert metrics["roc_auc"] == 0.983755100409661
+    assert metrics["recall_at_k"] == 0.4434389140271493
+    assert _sha256(METRICS) == "331c3f71d0785b043acd60c4be6c296e186865453fad9f1a65ee5be4e502cc72"
     from aml.serving.settings import ranking_mode
 
     assert ranking_mode() == "official"
     if not (CHAMPION / "model.joblib").exists():
         pytest.skip("champion absent")
     expected = {
-        CHAMPION / "model.joblib": "72028d0d32817ce90042ba2268775287bafbbc82e0fed83d58f43b040707dc7f",
-        CHAMPION / "preprocessor.joblib": "19ef245eb52c07e2cf7fd268cda15dc7970628d1806817eea1170b33a22b9557",
-        CHAMPION / "threshold.json": "6c0a683eea426bafbf968752769b2221be430985d07a6756538fb58075552888",
-        CHAMPION / "feature_schema.json": "4ae73e73db344a732343ea12e9d643a95abd7c713ce5454effc2f376e1f1b254",
+        CHAMPION / "model.joblib": "72186cdf4696fb5005f54f2166fd82b93271a4f53224b8f22e9068f610c59477",
+        CHAMPION / "preprocessor.joblib": "47d3283277da2b88419092ba29f34abcc03f2d13d1d91a97c66f44f4410077e3",
+        CHAMPION / "threshold.json": "9ff1cfbd810cfa3c5aa3ad5e5d44522a8f511208580456d64f3d00ec85c859ba",
+        CHAMPION / "feature_schema.json": "df25e5b5ba248dab97fe1537b20fc801137390097e9e9969994b600bb0f00087",
     }
     for path, digest in expected.items():
         assert _sha256(path) == digest

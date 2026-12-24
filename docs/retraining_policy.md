@@ -6,4 +6,4 @@ On ne réentraîne pas à chaque alerte isolée : un jour de dérive produit seu
 
 Le flux quotidien crée alors seulement une recommandation. `retrain_flow` relance `dvc repro`, une recherche courte, puis `promote.py`. Si la promotion échoue, l'ancien alias `champion` reste en place.
 
-La validation appartient à l'équipe. Le retour arrière se fait avec `python scripts/rollback.py <version>`, qui repositionne l'alias `champion`.
+La validation appartient à l'équipe. Le retour arrière se fait avec `python scripts/rollback.py <version>`, qui repositionne l'alias `champion` et remet en service l'export archivé. L'API doit ensuite être redémarrée.

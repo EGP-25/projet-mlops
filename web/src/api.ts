@@ -340,6 +340,7 @@ export type ModelInfo = {
   ready: boolean;
   model_version: string | null;
   threshold: number | null;
+  model_type?: string | null;
   git_commit: string | null;
   data_hash: string | null;
   metrics: Record<string, number | string>;

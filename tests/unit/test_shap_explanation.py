@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from lightgbm import LGBMClassifier
+from xgboost import XGBClassifier
 
 from aml.explain.shap_explainer import ranked_contributions, shap_base_value, shap_values_with_method, warm_explainer
 from aml.features.names import all_feature_names
@@ -19,7 +20,7 @@ from aml.serving.model_store import raw_score_vector
 CHAMPION = Path("artifacts/champion")
 
 
-def _tiny_model() -> tuple[LGBMClassifier, Preprocessor, pd.DataFrame]:
+def _tiny_model(kind: str = "xgboost") -> tuple[object, Preprocessor, pd.DataFrame]:
     rng = np.random.default_rng(7)
     frame = pd.DataFrame(
         {
@@ -31,7 +32,10 @@ def _tiny_model() -> tuple[LGBMClassifier, Preprocessor, pd.DataFrame]:
     labels = (frame["log_amount_paid"] > 3.2).astype(int)
     prep = Preprocessor(["log_amount_paid", "hour", "payment_format"])
     matrix = prep.fit(frame).transform(frame)
-    model = LGBMClassifier(n_estimators=12, max_depth=3, verbosity=-1, random_state=7)
+    if kind == "xgboost":
+        model = XGBClassifier(n_estimators=12, max_depth=3, random_state=7)
+    else:
+        model = LGBMClassifier(n_estimators=12, max_depth=3, verbosity=-1, random_state=7)
     model.fit(matrix, labels)
     warm_explainer(model)
     return model, prep, frame
@@ -60,8 +64,9 @@ def test_missing_feature_value_is_null() -> None:
     assert missing["value"] is None
 
 
-def test_shap_base_plus_sum_matches_raw_score() -> None:
-    model, prep, frame = _tiny_model()
+@pytest.mark.parametrize("kind", ["xgboost", "lightgbm"])
+def test_shap_base_plus_sum_matches_raw_score(kind: str) -> None:
+    model, prep, frame = _tiny_model(kind)
     matrix = prep.transform(frame.iloc[[0]])
     values, method = shap_values_with_method(model, matrix)
     assert method == "shap"

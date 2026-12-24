@@ -84,8 +84,28 @@ class ModelStore:
         return results
 
 
+def served_version(directory: Path | None = None) -> str | None:
+    """Version du modèle servi, sans charger le modèle."""
+    path = (directory or model_dir()) / "model_info.json"
+    if not path.exists():
+        return None
+    version = json.loads(path.read_text(encoding="utf-8")).get("model_version")
+    return None if version is None else str(version)
+
+
+def directory_for_version(version: str | None) -> Path:
+    """Dossier du modèle qui a produit une alerte, ou modèle servi si l'archive manque."""
+    current = model_dir()
+    if version is None or not str(version).isdigit() or str(version) == served_version(current):
+        return current
+    archived = current.parent / "versions" / str(version)
+    return archived if (archived / "model.joblib").exists() else current
+
+
 def raw_score_vector(model, matrix):
-    """Extrait le score brut LightGBM, avant la sigmoïde de predict_proba."""
+    """Extrait le score brut du modèle, avant la sigmoïde de predict_proba."""
+    if type(model).__module__.startswith("xgboost"):
+        return model.predict(matrix, output_margin=True)
     if hasattr(model, "predict"):
         try:
             return model.predict(matrix, raw_score=True)
@@ -94,4 +114,4 @@ def raw_score_vector(model, matrix):
     booster = getattr(model, "booster_", None)
     if booster is not None:
         return booster.predict(matrix, raw_score=True)
-    raise RuntimeError("Score brut LightGBM indisponible.")
+    raise RuntimeError("Score brut indisponible.")

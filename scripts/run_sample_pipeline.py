@@ -14,7 +14,7 @@ from aml.config import require_budget  # noqa: E402
 from aml.data.split import temporal_split  # noqa: E402
 from aml.features.builder import build_features  # noqa: E402
 from aml.models.metrics import max_recall_at_k, pr_auc, recall_at_k_per_day  # noqa: E402
-from aml.models.train import train_lightgbm  # noqa: E402
+from aml.models.train import train_main_model  # noqa: E402
 from make_mini_champion import synthetic_transactions, write_champion  # noqa: E402
 
 
@@ -24,7 +24,7 @@ def main() -> None:
     train, valid, test, meta = temporal_split(features, 0.6, 0.2, "24h")
     if valid.empty or test.empty or int(valid["label"].sum()) == 0 or int(test["label"].sum()) == 0:
         raise SystemExit("Échantillon synthétique insuffisant pour le découpage.")
-    bundle = train_lightgbm(train, valid)
+    bundle = train_main_model(train, valid)
     matrix = bundle["preprocessor"].transform(test)
     scores = bundle["model"].predict_proba(matrix)[:, 1]
     scored = test[["tx_id", "ts", "label"]].copy()

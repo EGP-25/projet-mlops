@@ -27,8 +27,8 @@ from aml.serving.auth import (
     identity_store,
     require_console_access,
 )
-from aml.serving.model_store import ModelStore
-from aml.serving.settings import db_path, ranking_mode
+from aml.serving.model_store import ModelStore, directory_for_version, served_version
+from aml.serving.settings import db_path, model_dir, ranking_mode
 
 router = APIRouter(prefix="/v1/console", dependencies=[Depends(require_console_access)])
 CurrentUser = Annotated[Principal, Depends(require_console_access)]
@@ -89,7 +89,21 @@ def _public_alert(row: dict) -> dict:
     return item
 
 
+def _listed_version(repo: AlertRepository) -> str | None:
+    """Limite les listes au modèle servi. Sans alerte de cette version, rien n'est filtré."""
+    version = served_version()
+    if version is None or repo.count_alerts(model_version=version) == 0:
+        return None
+    return version
+
+
 def _metrics() -> dict:
+    """Mesures du modèle servi : celles de son export, sinon le dernier rapport."""
+    info_path = model_dir() / "model_info.json"
+    if info_path.exists():
+        exported = json.loads(info_path.read_text(encoding="utf-8")).get("metrics") or {}
+        if "recall_at_k" in exported:
+            return exported
     path = ROOT / "reports" / "metrics.json"
     if not path.exists():
         return {}
@@ -118,7 +132,7 @@ def _visible_case(principal: Principal, case: dict | None) -> dict | None:
 def overview(principal: CurrentUser) -> dict:
     _require_investigation(principal)
     repo = _repository()
-    alerts = repo.list_alerts()
+    alerts = repo.list_alerts(model_version=_listed_version(repo))
     counts = {"open": 0, "in_investigation": 0, "closed": 0}
     for alert in alerts:
         status = str(alert.get("status"))
@@ -150,6 +164,7 @@ def list_alerts(
     _require_investigation(principal)
     repo = _repository()
     method = ranking_mode()
+    version = _listed_version(repo)
     rows = repo.list_alerts(
         scoring_date=day,
         status=status,
@@ -157,9 +172,15 @@ def list_alerts(
         limit=limit,
         offset=offset,
         ranking_method=method,
+        model_version=version,
     )
     return {
-        "total": repo.count_alerts(scoring_date=day, status=status, min_score=min_score),
+        "total": repo.count_alerts(
+            scoring_date=day,
+            status=status,
+            min_score=min_score,
+            model_version=version,
+        ),
         "ranking_method": method,
         "ranking_label": ranking_label(method),
         "items": [public_list_alert(_public_alert(row)) for row in rows],
@@ -305,7 +326,7 @@ def rescore_alert(alert_id: int, principal: CurrentUser) -> dict:
     match = frame.loc[frame["tx_id"] == int(alert["tx_id"])]
     if match.empty:
         raise HTTPException(status_code=404, detail="Transaction introuvable dans le jeu de test.")
-    store = ModelStore()
+    store = ModelStore(directory_for_version(str(alert["model_version"])))
     store.load()
     if not store.ready:
         raise HTTPException(status_code=503, detail="Modèle introuvable.")
@@ -343,7 +364,9 @@ def add_decision(
 @router.get("/accounts")
 def list_accounts(principal: CurrentUser) -> dict:
     _require_investigation(principal)
-    return {"items": [public_account_summary(item) for item in _repository().account_summary()]}
+    repo = _repository()
+    summary = repo.account_summary(model_version=_listed_version(repo))
+    return {"items": [public_account_summary(item) for item in summary]}
 
 
 @router.get("/accounts/{account_id}")
@@ -440,6 +463,7 @@ def model_console(principal: CurrentUser) -> dict:
     return {
         "ready": store.ready,
         "model_version": info.get("model_version"),
+        "model_type": info.get("model_type"),
         "threshold": store.threshold if store.ready else None,
         "git_commit": info.get("git_commit"),
         "data_hash": info.get("data_hash"),

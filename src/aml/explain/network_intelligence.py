@@ -386,7 +386,7 @@ def experimental_network_score(
     centrality: dict,
     patterns: list[dict],
 ) -> dict:
-    """Indicateur expérimental, distinct des scores LightGBM."""
+    """Indicateur expérimental, distinct des scores du modèle."""
     src = str(graph_payload.get("src_account"))
     dst = str(graph_payload.get("dst_account"))
     seeds = {src, dst}

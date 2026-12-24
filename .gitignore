@@ -13,6 +13,7 @@ data/processed/
 mlflow/
 /models/
 artifacts/champion/
+artifacts/versions/
 reports/drift/
 reports/shap_global.png
 reports/latency.json

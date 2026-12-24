@@ -30,3 +30,8 @@ files/
 files.zip
 code (3)/
 code (3).zip
+/*.pptx
+/_parse_canva.py
+/_parse_canva_media.py
+/_phase4_measure.py
+reports/canva_assets/

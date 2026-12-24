@@ -27,3 +27,6 @@ LightGBM, K = 300, même découpage. Validation : `recall_at_k` = 0,1633, `pr_au
 
 ## Critère de succès
 Un candidat est acceptable s'il atteint au moins la référence sur valid (`gate.min_recall_at_k_valid = 0,0056`) et s'il ne régresse pas sous la référence test (`gate.min_recall_at_k_test = 0,0136`). L'objectif du modèle principal est de dépasser cette référence. Le plafond test reste 67,9 % : K = 300 ne peut pas retrouver tous les positifs du jour de test.
+
+## Données synthétiques
+Les labels viennent du générateur IBM AML. Un bon score sur ce jeu ne prouve pas une performance réelle. Sur des données réelles, il resterait à valider les labels d'enquête, la qualité des virements, la tenue des agrégats et des circuits, le seuil et K, la dérive dans le temps, les écarts entre groupes, le travail réel des analystes, et le cadre légal. La liste complète est dans `MODEL_CARD.md`.

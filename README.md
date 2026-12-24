@@ -74,7 +74,7 @@ La queue du jeu après le 10 septembre 2022 est exclue (`data.end_date`). Le bud
 4. `python -m aml.flows.daily_scoring --from 2022-09-10 --to 2022-09-10`
 5. Ouvrir `http://127.0.0.1:5173`
 
-La console React (TypeScript, Vite) lit les alertes via l'API. Elle n'écrit une décision qu'après saisie d'un identifiant analyste.
+La console React (TypeScript, Vite) lit les alertes via l'API après connexion. L'identifiant de session est celui de l'utilisateur authentifié. Depuis une alerte, l'analyste peut voir le voisinage des comptes, ouvrir un rapport et suivre un dossier. Les listes masquent les identifiants de comptes. Sur téléphone et tablette, une introduction précède la connexion. En démonstration locale, `AML_DEMO_USERS=1` crée `analyste-demo`. Détail : `docs/phase2_privacy_security.md`.
 
 ## Structure
 
@@ -90,7 +90,8 @@ La grille MLflow a 20 runs comparables en plus de l'entraînement principal. Le 
 
 ## Limites
 
-- Données et labels synthétiques.
+- Données et labels synthétiques. Un score obtenu sur HI-Small ne prouve rien pour une banque réelle.
+- Sur des données réelles, il resterait à valider les labels issus d'enquêtes, la qualité des virements, la tenue des variables et des circuits hors générateur, le seuil et K selon la capacité réelle des analystes, la dérive sur plusieurs mois, les écarts entre groupes, le taux de faux positifs, et le cadre légal. Détail : `MODEL_CARD.md`.
 - Pas de magasin de features en ligne.
 - Le remote DVC hors machine passe par le dossier OneDrive `aml-dvc-remote`. L'URL dans `.dvc/config` est le chemin local de ce PC : une autre machine doit le resynchroniser. Le repli reste le retéléchargement vérifié par SHA-256.
 - La cible de latence locale p95 ≤ 100 ms n'est pas tenue sous le protocole complet : voir `docs/architecture.md`.

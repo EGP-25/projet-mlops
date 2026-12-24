@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from aml.config import load_params
+from aml.serving.auth_routes import router as auth_router
 from aml.serving.console import router as console_router
 from aml.serving.model_store import ModelStore
 from aml.serving.schemas import validate_feature_payload
@@ -41,8 +42,10 @@ app.add_middleware(
         "http://localhost:8080",
     ],
     allow_methods=["GET", "POST"],
-    allow_headers=["X-API-Key", "Content-Type"],
+    allow_headers=["X-API-Key", "Authorization", "Content-Type"],
+    allow_credentials=True,
 )
+app.include_router(auth_router)
 app.include_router(console_router)
 
 
@@ -54,7 +57,16 @@ async def add_process_time(request: Request, call_next):
     elapsed_ms = (time.perf_counter() - started) * 1000
     response.headers["X-Process-Time-ms"] = f"{elapsed_ms:.2f}"
     response.headers["X-Request-Id"] = request_id
-    LOGGER.debug("request_id=%s path=%s duration_ms=%.2f", request_id, request.url.path, elapsed_ms)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    LOGGER.debug(
+        "request_id=%s method=%s status=%s duration_ms=%.2f",
+        request_id,
+        request.method,
+        response.status_code,
+        elapsed_ms,
+    )
     return response
 
 

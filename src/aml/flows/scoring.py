@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from aml.alerts.ranking import ranking_score_of
 from aml.alerts.repository import AlertRepository
 from aml.alerts.service import select_daily_alerts
 from aml.config import load_params, require_budget
@@ -17,7 +18,7 @@ from aml.monitoring.drift import drift_share
 from aml.monitoring.policy import decide_status
 from aml.paths import ROOT
 from aml.serving.model_store import ModelStore
-from aml.serving.settings import db_path, model_dir
+from aml.serving.settings import db_path, model_dir, ranking_mode
 
 LOGGER = logging.getLogger(__name__)
 
@@ -53,6 +54,7 @@ def score_day(frame: pd.DataFrame, store: ModelStore | None = None) -> tuple[pd.
     results = model_store.score_frame(frame, explain=False)
     scored = frame[["tx_id", "ts", "src_account", "label"]].copy()
     scored["risk_score"] = [item["risk_score"] for item in results]
+    scored["raw_score"] = [item["raw_score"] for item in results]
     scored["reasons"] = [[] for _ in results]
     scored["model_version"] = results[0]["model_version"] if results else "unknown"
     scored["threshold"] = model_store.threshold
@@ -62,15 +64,20 @@ def score_day(frame: pd.DataFrame, store: ModelStore | None = None) -> tuple[pd.
 def write_alerts(day: date, scored: pd.DataFrame, repo: AlertRepository, k: int) -> dict:
     """Applique la règle D4 et écrit alertes et daily_runs."""
     threshold = float(scored["threshold"].iloc[0])
-    selected, summary = select_daily_alerts(scored, threshold, k)
+    method = ranking_mode()
+    selected, summary = select_daily_alerts(scored, threshold, k, ranking_method=method)
     rows = []
     for record in selected.to_dict(orient="records"):
+        raw_score = None if record.get("raw_score") is None else float(record["raw_score"])
         rows.append(
             {
                 "tx_id": record["tx_id"],
                 "account_id": record["src_account"],
                 "scoring_date": day.isoformat(),
                 "risk_score": record["risk_score"],
+                "raw_score": raw_score,
+                "ranking_score": ranking_score_of(float(record["risk_score"]), raw_score, method),
+                "ranking_method": method,
                 "reasons": record["reasons"],
                 "model_version": record["model_version"],
                 "threshold": record["threshold"],
@@ -84,6 +91,39 @@ def write_alerts(day: date, scored: pd.DataFrame, repo: AlertRepository, k: int)
     }
     repo.record_daily_run(payload)
     return payload
+
+
+def complete_missing_raw_scores(day: date, repo: AlertRepository | None = None) -> int:
+    """Complète le score brut des alertes déjà stockées, sans changer risk_score."""
+    repository = repo or AlertRepository(db_path())
+    missing = [
+        row
+        for row in repository.list_alerts(scoring_date=day.isoformat(), ranking_method="official")
+        if row.get("raw_score") is None
+    ]
+    if not missing:
+        return 0
+    frame = check_input(load_day(day))
+    store = ModelStore(model_dir())
+    if not store.ready:
+        store.load()
+    if not store.ready:
+        raise RuntimeError("Modèle exporté introuvable.")
+    wanted = {int(row["tx_id"]) for row in missing}
+    subset = frame.loc[frame["tx_id"].isin(wanted)].copy()
+    scored = {int(item["tx_id"]): item for item in store.score_frame(subset, explain=False)}
+    updated = 0
+    for row in missing:
+        item = scored.get(int(row["tx_id"]))
+        if item is None:
+            continue
+        if repository.fill_missing_raw_score(
+            int(row["tx_id"]),
+            str(row["model_version"]),
+            float(item["raw_score"]),
+        ):
+            updated += 1
+    return updated
 
 
 def drift_check(day: date, current: pd.DataFrame, repo: AlertRepository) -> dict:
@@ -140,7 +180,7 @@ def run_daily_scoring(day: date, repo: AlertRepository | None = None) -> dict:
     frame = check_input(load_day(day))
     scored, _ = score_day(frame)
     threshold = float(scored["threshold"].iloc[0])
-    selected, _ = select_daily_alerts(scored, threshold, require_budget())
+    selected, _ = select_daily_alerts(scored, threshold, require_budget(), ranking_method=ranking_mode())
     if not selected.empty:
         store = ModelStore(model_dir())
         store.load()

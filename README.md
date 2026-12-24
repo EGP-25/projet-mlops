@@ -94,7 +94,7 @@ La grille MLflow a 20 runs comparables en plus de l'entraînement principal. Le 
 - Pas de magasin de features en ligne.
 - Le remote DVC hors machine passe par le dossier OneDrive `aml-dvc-remote`. L'URL dans `.dvc/config` est le chemin local de ce PC : une autre machine doit le resynchroniser. Le repli reste le retéléchargement vérifié par SHA-256.
 - La cible de latence locale p95 ≤ 100 ms n'est pas tenue sous le protocole complet : voir `docs/architecture.md`.
-- Le dépôt Git n'a encore ni commit ni remote GitHub, donc la CI n'a pas tourné.
+- La CI GitHub doit voir `src/aml/models` : ce dossier n'est plus masqué par la règle `/models/`.
 
 ## Déclaration d'usage d'un assistant d'IA
 

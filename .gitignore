@@ -11,7 +11,7 @@ data/raw/*.txt
 data/interim/
 data/processed/
 mlflow/
-models/
+/models/
 artifacts/champion/
 reports/drift/
 reports/shap_global.png

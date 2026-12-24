@@ -1,0 +1,23 @@
+{
+  "day": "2022-09-09",
+  "k": 300,
+  "rows": 654467,
+  "positives": 514,
+  "max_recall_at_k": 0.5836575875486382,
+  "rule": "Le challenger gagne si recall_at_k ET pr_auc sont strictement supérieurs.",
+  "versions": {
+    "1": {
+      "recall_at_k": 0.05252918287937743,
+      "precision_at_k": 0.09,
+      "pr_auc": 0.01988718704377647,
+      "roc_auc": 0.8883897051324284
+    },
+    "2": {
+      "recall_at_k": 0.20428015564202334,
+      "precision_at_k": 0.35,
+      "pr_auc": 0.1971320094863545,
+      "roc_auc": 0.9708904995677261
+    }
+  },
+  "challenger_wins": true
+}

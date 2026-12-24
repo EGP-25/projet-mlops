@@ -1,0 +1,6 @@
+outs:
+- md5: 012e0bdcac5b7c354de41c8272024f31.dir
+  size: 4668942
+  nfiles: 14
+  hash: md5
+  path: versions

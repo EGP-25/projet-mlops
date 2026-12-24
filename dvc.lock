@@ -199,13 +199,14 @@ stages:
       size: 46254393
     - path: src/aml/models
       hash: md5
-      md5: 5e9874a909249d687bd45e544efcbe37.dir
-      size: 79967
-      nfiles: 20
+      md5: 00cf45b3a4865e80ab028f860f0ada97.dir
+      size: 84991
+      nfiles: 21
     params:
       params.yaml:
         alerts:
           budget_per_day: 300
+          ranking_method: official
         automl:
           time_budget_s: 120
           metric: ap
@@ -215,7 +216,7 @@ stages:
         model:
           seed: 42
           weighting: none
-          main: lightgbm
+          main: xgboost
           lightgbm:
             n_estimators: 400
             learning_rate: 0.05
@@ -236,8 +237,8 @@ stages:
     outs:
     - path: models/candidate
       hash: md5
-      md5: 6c548db62ba79e183976f0cf642e5a7b.dir
-      size: 2807509
+      md5: 6e6511df926d4d9e976f7c673628e0ff.dir
+      size: 1374821
       nfiles: 7
   evaluate:
     cmd: python -m aml.models.evaluate
@@ -252,8 +253,8 @@ stages:
       size: 20383857
     - path: models/candidate
       hash: md5
-      md5: 6c548db62ba79e183976f0cf642e5a7b.dir
-      size: 2807509
+      md5: 6e6511df926d4d9e976f7c673628e0ff.dir
+      size: 1374821
       nfiles: 7
     - path: src/aml/models/evaluate.py
       hash: md5
@@ -267,12 +268,13 @@ stages:
       params.yaml:
         alerts:
           budget_per_day: 300
+          ranking_method: official
     outs:
     - path: reports/metrics.json
       hash: md5
-      md5: d4368c4929ada1591b39c226dce96ae1
-      size: 516
+      md5: 7986016689593ee33ccc22a1c556d6df
+      size: 512
     - path: reports/pr_curve.csv
       hash: md5
-      md5: 9119176ecbd458c15457c3992945d382
-      size: 223846
+      md5: fbeb5ad406e9d2e3bcf1588d3946fd1c
+      size: 220657

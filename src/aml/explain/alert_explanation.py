@@ -18,11 +18,11 @@ from aml.explain.account_context import (
 from aml.explain.neighborhood import transactions_path
 from aml.explain.shap_explainer import ranked_contributions, shap_base_value, shap_values_with_method
 from aml.privacy.masking import mask_account
-from aml.serving.model_store import ModelStore, raw_score_vector
+from aml.serving.model_store import ModelStore, directory_for_version, raw_score_vector
 from aml.serving.settings import model_dir
 
 DISCLAIMER = (
-    "Les contributions SHAP expliquent le score brut LightGBM. "
+    "Les contributions SHAP expliquent le score brut du modèle. "
     "Elles n'expliquent pas risk_score, ne sont pas une probabilité, "
     "et ne constituent pas une preuve de blanchiment."
 )
@@ -67,8 +67,9 @@ def clear_explanation_cache() -> None:
     clear_account_context_cache()
 
 
-def _store() -> ModelStore:
-    directory = model_dir()
+def _store(version: str | None = None) -> ModelStore:
+    """Charge le modèle qui a produit l'alerte, pour expliquer son propre score."""
+    directory = directory_for_version(version)
     if _STORE.directory != directory or not _STORE.ready:
         _STORE.directory = directory
         _STORE.load()
@@ -97,7 +98,7 @@ def _scores_block(alert: dict, recomputed_raw: float | None = None, recomputed_r
         "threshold": float(alert["threshold"]) if alert.get("threshold") is not None else None,
         "note": (
             "risk_score est le score historique issu de predict_proba. "
-            "raw_score est le score brut LightGBM, avant la sigmoïde. "
+            "raw_score est le score brut du modèle, avant la sigmoïde. "
             "Les contributions SHAP se lisent contre raw_score, pas contre risk_score."
         ),
     }
@@ -166,7 +167,7 @@ def _unavailable_model(alert: dict, reason: str) -> dict:
 
 
 def _compute_model_explanation(alert: dict, feature_row: pd.Series) -> dict:
-    store = _store()
+    store = _store(str(alert.get("model_version") or ""))
     if not store.ready:
         return _unavailable_model(alert, "Le champion n'est pas chargé. Les motifs enregistrés restent disponibles.")
     features = list(store.schema.get("features") or [])

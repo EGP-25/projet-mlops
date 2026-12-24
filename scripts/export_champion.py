@@ -17,13 +17,30 @@ sys.path.insert(0, str(ROOT / "src"))
 from aml.config import load_params  # noqa: E402
 from aml.models.lineage import dvc_md5, git_commit  # noqa: E402
 from aml.models.registry import champion_version  # noqa: E402
+from aml.models.versions import archive_version  # noqa: E402
+
+
+def _candidate_version(candidate: Path) -> str | None:
+    path = candidate / "registry_version.txt"
+    return path.read_text(encoding="utf-8").strip() if path.exists() else None
 
 
 def export_from_candidate(output_dir: Path | None = None) -> Path:
     """Exporte le candidat local. Utilisé si le registre n'est pas joignable."""
     target = output_dir or (ROOT / "artifacts" / "champion")
-    target.mkdir(parents=True, exist_ok=True)
     candidate = ROOT / "models" / "candidate"
+    version = None
+    try:
+        version = champion_version()
+    except Exception:
+        version = None
+    candidate_version = _candidate_version(candidate)
+    if version is not None and candidate_version is not None and version != candidate_version:
+        raise SystemExit(
+            f"Le candidat local est la version {candidate_version}, le champion est la version {version}. "
+            "Utiliser scripts/rollback.py pour remettre une version archivée."
+        )
+    target.mkdir(parents=True, exist_ok=True)
     for name in ("model.joblib", "preprocessor.joblib", "feature_schema.json", "threshold.json"):
         shutil.copy2(candidate / name, target / name)
     shutil.copy2(ROOT / "config" / "reason_templates.yaml", target / "reason_templates.yaml")
@@ -35,17 +52,13 @@ def export_from_candidate(output_dir: Path | None = None) -> Path:
         keep_neg = max(0, 2000 - len(positives))
         demo = pd.concat([positives, negatives.head(keep_neg)], ignore_index=True)
         demo.to_parquet(target / "demo_features.parquet", index=False)
-    version = None
-    try:
-        version = champion_version()
-    except Exception:
-        version = None
     metrics = {}
     metrics_path = ROOT / "reports" / "metrics.json"
     if metrics_path.exists():
         metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
     info = {
         "model_version": version or "candidate",
+        "model_type": json.loads((candidate / "feature_schema.json").read_text(encoding="utf-8")).get("model_type"),
         "git_commit": git_commit(),
         "data_hash": dvc_md5("data/interim/transactions.parquet"),
         "exported_at": datetime.now(UTC).isoformat(),
@@ -53,6 +66,8 @@ def export_from_candidate(output_dir: Path | None = None) -> Path:
         "registered_model": load_params()["mlflow"]["registered_model"],
     }
     (target / "model_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+    if version is not None and output_dir is None:
+        archive_version(target, version)
     print(f"Champion exporté vers {target}")
     return target
 

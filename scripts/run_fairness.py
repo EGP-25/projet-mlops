@@ -30,7 +30,7 @@ def main() -> None:
     if not test_path.exists() or not model_path.exists():
         raise SystemExit("Aucun jeu de test ni champion de démonstration.")
     frame = pd.read_parquet(test_path)
-    train = pd.read_parquet(train_path)
+    train = pd.read_parquet(train_path, columns=["currency_paid", "src_bank"])
     model = joblib.load(model_path)
     preprocessor = joblib.load(prep_path)
     threshold = float(json.loads(threshold_path.read_text(encoding="utf-8"))["threshold"])

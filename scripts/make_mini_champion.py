@@ -9,7 +9,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from lightgbm import LGBMClassifier
+from xgboost import XGBClassifier
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -86,7 +86,7 @@ def write_champion(output_dir: Path | None = None) -> Path:
     valid = features.loc[features["ts"] >= split_at]
     names = all_feature_names()
     preprocessor = Preprocessor(names, scale=False).fit(train)
-    model = LGBMClassifier(n_estimators=30, learning_rate=0.1, num_leaves=15, random_state=42, verbosity=-1)
+    model = XGBClassifier(n_estimators=30, learning_rate=0.1, max_depth=4, random_state=42)
     model.fit(preprocessor.transform(train), train["label"].to_numpy())
     scores = model.predict_proba(preprocessor.transform(valid))[:, 1]
     threshold, mean_alerts = choose_threshold_for_budget(scores, valid["ts"], k=5)
@@ -104,6 +104,7 @@ def write_champion(output_dir: Path | None = None) -> Path:
         json.dumps(
             {
                 "model_version": "mini-0",
+                "model_type": "xgboost",
                 "git_commit": "synthetic",
                 "data_hash": "synthetic",
                 "metrics": {"valid_rows": int(len(valid))},

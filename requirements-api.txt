@@ -5,6 +5,7 @@ pandas==3.0.6
 pyarrow==26.0.1
 joblib==1.6.0
 lightgbm==4.7.0
+xgboost-cpu==3.2.0
 shap==0.51.0
 networkx==3.6.1
 PyYAML==6.0.3

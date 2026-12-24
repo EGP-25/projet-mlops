@@ -1514,7 +1514,10 @@ function DesktopApp({ session, onLeave }: { session: SessionUser; onLeave: () =>
             <div className="kpis">
               <div>
                 <span className="muted">Version</span>
-                <strong>{model.model_version ?? "indisponible"}</strong>
+                <strong>
+                  {model.model_version ?? "indisponible"}
+                  {model.model_type ? ` · ${model.model_type}` : ""}
+                </strong>
               </div>
               <div>
                 <span className="muted">Seuil</span>
@@ -1561,7 +1564,7 @@ function DesktopApp({ session, onLeave }: { session: SessionUser; onLeave: () =>
               <p>
                 <strong>Score brut</strong>{" "}
                 {detail.raw_score != null ? formatChartValue(detail.raw_score, true) : "non disponible"}
-                <span className="muted"> · raw_score LightGBM, avant la sigmoïde.</span>
+                <span className="muted"> · raw_score du modèle, avant la sigmoïde.</span>
               </p>
             </div>
             <ExplanationPanel

@@ -174,6 +174,7 @@ class AlertRepository:
         limit: int | None = None,
         offset: int = 0,
         ranking_method: str | None = None,
+        model_version: str | None = None,
     ) -> list[dict]:
         method = self._active_method(ranking_method)
         query = "SELECT * FROM alerts_current WHERE risk_score >= ?"
@@ -184,6 +185,9 @@ class AlertRepository:
         if status:
             query += " AND status = ?"
             args.append(status)
+        if model_version:
+            query += " AND model_version = ?"
+            args.append(model_version)
         query += " " + _order_clause(method)
         if limit is not None:
             query += " LIMIT ? OFFSET ?"
@@ -195,6 +199,7 @@ class AlertRepository:
         scoring_date: str | None = None,
         status: str | None = None,
         min_score: float = 0.0,
+        model_version: str | None = None,
     ) -> int:
         query = "SELECT COUNT(*) FROM alerts_current WHERE risk_score >= ?"
         args: list = [min_score]
@@ -204,6 +209,9 @@ class AlertRepository:
         if status:
             query += " AND status = ?"
             args.append(status)
+        if model_version:
+            query += " AND model_version = ?"
+            args.append(model_version)
         return int(self.conn.execute(query, args).fetchone()[0])
 
     def list_daily_runs(self) -> list[dict]:
@@ -260,7 +268,7 @@ class AlertRepository:
         ).fetchall()
         return [attach_ranking(dict(row), method) for row in rows]
 
-    def account_summary(self, days: int | None = None) -> list[dict]:
+    def account_summary(self, days: int | None = None, model_version: str | None = None) -> list[dict]:
         query = """
             SELECT account_id,
                    MAX(risk_score) AS max_score,
@@ -269,9 +277,15 @@ class AlertRepository:
             FROM alerts_current
         """
         args: list = []
+        conditions = []
         if days is not None:
-            query += " WHERE scoring_date >= date('now', ?)"
+            conditions.append("scoring_date >= date('now', ?)")
             args.append(f"-{int(days)} day")
+        if model_version:
+            conditions.append("model_version = ?")
+            args.append(model_version)
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
         query += " GROUP BY account_id ORDER BY max_score DESC"
         rows = self.conn.execute(query, args).fetchall()
         summary = []

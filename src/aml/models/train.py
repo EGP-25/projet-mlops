@@ -12,6 +12,7 @@ import mlflow
 import numpy as np
 import pandas as pd
 from lightgbm import LGBMClassifier
+from xgboost import XGBClassifier
 
 from aml.config import load_params, require_budget
 from aml.features.names import all_feature_names, categorical_features
@@ -39,25 +40,44 @@ def _scale_pos_weight(labels: np.ndarray, weighting: str) -> float | None:
     return negatives / positives
 
 
-def train_lightgbm(train: pd.DataFrame, valid: pd.DataFrame) -> dict:
+def main_model_name() -> str:
+    """Famille du modèle principal, lue dans params.yaml (`model.main`)."""
+    name = str(load_params()["model"]["main"])
+    if name not in ("lightgbm", "xgboost"):
+        raise ValueError(f"model.main inconnu : {name}")
+    return name
+
+
+def build_estimator(name: str, scale_pos_weight: float | None = None):
+    """Construit le modèle demandé avec les hyperparamètres de params.yaml."""
+    cfg = load_params()["model"]
+    options = dict(cfg[name])
+    if scale_pos_weight is not None:
+        options["scale_pos_weight"] = scale_pos_weight
+    seed = int(cfg["seed"])
+    if name == "xgboost":
+        return XGBClassifier(random_state=seed, eval_metric="aucpr", **options)
+    return LGBMClassifier(random_state=seed, verbosity=-1, **options)
+
+
+def train_main_model(train: pd.DataFrame, valid: pd.DataFrame, name: str | None = None) -> dict:
+    """Ajuste le modèle principal sur le train et mesure la validation."""
     params = load_params()
+    kind = name or main_model_name()
     features = all_feature_names()
     preprocessor = Preprocessor(features, scale=False).fit(train)
     x_train = preprocessor.transform(train)
-    x_valid = preprocessor.transform(valid)
-    model_cfg = dict(params["model"]["lightgbm"])
     weight = _scale_pos_weight(train["label"].to_numpy(), params["model"]["weighting"])
-    if weight is not None:
-        model_cfg["scale_pos_weight"] = weight
-    model = LGBMClassifier(
-        random_state=int(params["model"]["seed"]),
-        verbosity=-1,
-        **model_cfg,
-    )
+    model = build_estimator(kind, weight)
     started = time.perf_counter()
     model.fit(x_train, train["label"].to_numpy())
     elapsed = time.perf_counter() - started
-    scores = model.predict_proba(x_valid)[:, 1]
+    return candidate_bundle(kind, model, preprocessor, valid, elapsed)
+
+
+def candidate_bundle(kind: str, model, preprocessor: Preprocessor, valid: pd.DataFrame, elapsed: float) -> dict:
+    """Mesure la validation, calibre le seuil et regroupe les objets du candidat."""
+    scores = model.predict_proba(preprocessor.transform(valid))[:, 1]
     k = require_budget()
     scored = valid[["tx_id", "ts", "label"]].copy()
     scored["risk_score"] = scores
@@ -72,7 +92,13 @@ def train_lightgbm(train: pd.DataFrame, valid: pd.DataFrame) -> dict:
         "valid_mean_alerts": mean_alerts,
         "train_seconds": elapsed,
     }
-    return {"model": model, "preprocessor": preprocessor, "features": features, "metrics": metrics}
+    return {
+        "model_type": kind,
+        "model": model,
+        "preprocessor": preprocessor,
+        "features": list(preprocessor.feature_names),
+        "metrics": metrics,
+    }
 
 
 def save_candidate(bundle: dict, run_id: str | None = None) -> Path:
@@ -85,6 +111,7 @@ def save_candidate(bundle: dict, run_id: str | None = None) -> Path:
             {
                 "features": bundle["features"],
                 "categorical": categorical_features(),
+                "model_type": bundle["model_type"],
             },
             indent=2,
         ),
@@ -151,31 +178,40 @@ def _register_candidate(run_id: str) -> str | None:
         return None
 
 
-def main() -> None:
-    setup_logging()
+def log_candidate(bundle: dict, valid: pd.DataFrame) -> str | None:
+    """Journalise le candidat dans MLflow, l'écrit sur disque et l'enregistre comme challenger."""
     params = load_params()
     mlf = params["mlflow"]
+    kind = bundle["model_type"]
     (ROOT / "mlflow" / "artifacts").mkdir(parents=True, exist_ok=True)
     mlflow.set_tracking_uri(mlf["tracking_uri"])
     mlflow.set_experiment(mlf["experiment"])
-    train = pd.read_parquet(ROOT / "data" / "processed" / "train.parquet")
-    valid = pd.read_parquet(ROOT / "data" / "processed" / "valid.parquet")
-    train_logreg_full(train, valid)
-    with mlflow.start_run(run_name="lightgbm-main") as run:
-        bundle = train_lightgbm(train, valid)
-        mlflow.log_params({f"lgbm_{k}": v for k, v in params["model"]["lightgbm"].items()})
+    prefix = "xgb" if kind == "xgboost" else "lgbm"
+    flavor = mlflow.xgboost if kind == "xgboost" else mlflow.lightgbm
+    with mlflow.start_run(run_name=f"{kind}-main") as run:
+        mlflow.log_params({"model": kind, **{f"{prefix}_{k}": v for k, v in params["model"][kind].items()}})
         mlflow.log_metrics({k: float(v) for k, v in bundle["metrics"].items() if isinstance(v, (int, float))})
         mlflow.set_tags(lineage_tags())
         signature = mlflow.models.infer_signature(
             bundle["preprocessor"].transform(valid.head(5)),
             bundle["model"].predict_proba(bundle["preprocessor"].transform(valid.head(5)))[:, 1],
         )
-        mlflow.lightgbm.log_model(bundle["model"], artifact_path="model", signature=signature)
+        flavor.log_model(bundle["model"], artifact_path="model", signature=signature)
         save_candidate(bundle, run.info.run_id)
         mlflow.log_artifact(str(ROOT / "models" / "candidate" / "threshold.json"))
         version = _register_candidate(run.info.run_id)
         if version:
             (ROOT / "models" / "candidate" / "registry_version.txt").write_text(version, encoding="utf-8")
+    return version
+
+
+def main() -> None:
+    setup_logging()
+    train = pd.read_parquet(ROOT / "data" / "processed" / "train.parquet")
+    valid = pd.read_parquet(ROOT / "data" / "processed" / "valid.parquet")
+    train_logreg_full(train, valid)
+    bundle = train_main_model(train, valid)
+    log_candidate(bundle, valid)
     LOGGER.info("Candidat entraîné, valid PR-AUC=%.4f", bundle["metrics"]["valid_pr_auc"])
 
 

@@ -1,0 +1,14 @@
+data/
+mlflow/
+.git
+reports/
+tests/
+.dvc/
+.venv/
+__pycache__/
+*.pyc
+.env
+models/
+files/
+files.zip
+web/node_modules/

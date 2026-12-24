@@ -1,0 +1,7 @@
+FROM node:24-alpine
+WORKDIR /app
+ENV AML_UI_PORT=8080
+COPY web/dist ./dist
+COPY web/serve.mjs ./serve.mjs
+EXPOSE 8080
+CMD ["node", "serve.mjs"]

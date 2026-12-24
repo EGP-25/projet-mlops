@@ -1,0 +1,104 @@
+stages:
+  ingest:
+    cmd: python -m aml.data.ingest
+    deps:
+      - src/aml/data/ingest.py
+      - data/raw/HI-Small_Trans.csv
+      - config/columns.yaml
+    params:
+      - data
+    outs:
+      - data/interim/transactions.parquet
+      - data/interim/excluded_tail.parquet
+
+  circuits:
+    cmd: python -m aml.data.circuits
+    deps:
+      - src/aml/data/circuits.py
+      - data/raw/HI-Small_Patterns.txt
+      - data/interim/transactions.parquet
+    outs:
+      - data/interim/circuits.parquet
+
+  validate:
+    cmd: python -m aml.data.validate
+    deps:
+      - src/aml/data/validate.py
+      - src/aml/data/schemas.py
+      - data/interim/transactions.parquet
+    outs:
+      - reports/validation_report.json
+
+  baseline:
+    cmd: python -m aml.models.baseline
+    deps:
+      - src/aml/models/baseline.py
+      - src/aml/features/names.py
+      - src/aml/data/split.py
+      - data/interim/transactions.parquet
+    params:
+      - split
+      - alerts
+      - model.logreg
+    metrics:
+      - reports/baseline_metrics.json:
+          cache: false
+
+  features:
+    cmd: python -m aml.features.builder
+    deps:
+      - src/aml/features
+      - data/interim/transactions.parquet
+      - reports/validation_report.json
+    params:
+      - features
+    outs:
+      - data/processed/features.parquet
+    metrics:
+      - reports/features_coverage.json:
+          cache: false
+
+  split:
+    cmd: python -m aml.data.split
+    deps:
+      - src/aml/data/split.py
+      - data/processed/features.parquet
+      - data/interim/circuits.parquet
+    params:
+      - split
+    outs:
+      - data/processed/train.parquet
+      - data/processed/valid.parquet
+      - data/processed/test.parquet
+      - reports/split_summary.json:
+          cache: false
+
+  train:
+    cmd: python -m aml.models.train
+    deps:
+      - src/aml/models
+      - data/processed/train.parquet
+      - data/processed/valid.parquet
+    params:
+      - model
+      - automl
+      - alerts
+    outs:
+      - models/candidate
+
+  evaluate:
+    cmd: python -m aml.models.evaluate
+    deps:
+      - src/aml/models/evaluate.py
+      - src/aml/models/metrics.py
+      - models/candidate
+      - data/processed/test.parquet
+      - data/interim/circuits.parquet
+    params:
+      - alerts
+    metrics:
+      - reports/metrics.json:
+          cache: false
+    plots:
+      - reports/pr_curve.csv:
+          cache: false

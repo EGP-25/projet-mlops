@@ -1,0 +1,79 @@
+data:
+  columns_config: config/columns.yaml
+  raw_path: data/raw/HI-Small_Trans.csv
+  patterns_path: data/raw/HI-Small_Patterns.txt
+  end_date: "2022-09-10"
+  sample_rows: null
+
+split:
+  train_frac: 0.6
+  valid_frac: 0.2
+  label_delay: "24h"
+  min_positives_per_split: 100
+
+features:
+  windows: ["6h", "24h", "72h"]
+  graph_window: "72h"
+  graph_snapshot_freq: "1D"
+  cycle_max_len: 3
+  graph_mode: adjacency
+  max_minutes: 45
+  eps: 1.0e-9
+
+model:
+  seed: 42
+  weighting: none
+  main: lightgbm
+  lightgbm:
+    n_estimators: 400
+    learning_rate: 0.05
+    num_leaves: 63
+    min_child_samples: 50
+    subsample: 0.8
+    colsample_bytree: 0.8
+  xgboost:
+    n_estimators: 400
+    learning_rate: 0.05
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+  logreg:
+    C: 1.0
+    max_iter: 1000
+    class_weight: balanced
+
+automl:
+  time_budget_s: 120
+  metric: ap
+  estimator_list: ["lgbm", "xgboost"]
+
+alerts:
+  budget_per_day: 300
+
+gate:
+  min_recall_at_k_valid: 0.0055658627087198514
+  min_recall_at_k_test: 0.013574660633484163
+  min_gain_vs_champion: 0.0
+
+monitoring:
+  drift_share_threshold: 0.3
+  consecutive_days: 3
+  recall_drop_rel: 0.2
+  reference_sample: 100000
+
+fairness:
+  big_bank_quantile: 0.9
+  top_currencies: 5
+
+serving:
+  latency_p95_ms_target: 100
+  latency_p95_ms_ci: 500
+  model_dir: artifacts/champion
+  batch_limit: 1000
+  workers: 4
+
+mlflow:
+  tracking_uri: sqlite:///mlflow/mlflow.db
+  artifact_root: ./mlflow/artifacts
+  experiment: aml-risk
+  registered_model: aml-risk-model

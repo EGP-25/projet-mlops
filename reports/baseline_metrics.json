@@ -1,0 +1,27 @@
+{
+  "split": {
+    "tmin": "2022-09-01 00:00:00",
+    "tmax": "2022-09-10 23:59:00",
+    "c1": "2022-09-06 23:59:24",
+    "c2": "2022-09-08 23:59:12",
+    "label_delay": "24h",
+    "train_rows": 3248921,
+    "valid_rows": 482773,
+    "test_rows": 208325,
+    "train_positives": 2530,
+    "valid_positives": 539,
+    "test_positives": 442
+  },
+  "k": 300,
+  "model": "baseline_v0",
+  "valid_recall_at_k": 0.0055658627087198514,
+  "valid_precision_at_k": 0.01,
+  "valid_max_recall_at_k": 0.5565862708719852,
+  "valid_pr_auc": 0.012560086426722659,
+  "valid_roc_auc": 0.9060120663827873,
+  "test_recall_at_k": 0.013574660633484163,
+  "test_precision_at_k": 0.02,
+  "test_max_recall_at_k": 0.6787330316742082,
+  "test_pr_auc": 0.02293583020906953,
+  "test_roc_auc": 0.9332970057578724
+}

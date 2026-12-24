@@ -1,0 +1,278 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m aml.data.ingest
+    deps:
+    - path: config/columns.yaml
+      hash: md5
+      md5: ceb81559bc6087a650b552ae28207fa2
+      size: 587
+    - path: data/raw/HI-Small_Trans.csv
+      hash: md5
+      md5: 9667f3a6323e6ad88e699acf42db9157
+      size: 475664283
+    - path: src/aml/data/ingest.py
+      hash: md5
+      md5: 062e29df7f76279bcedc1685384fda6b
+      size: 5256
+    params:
+      params.yaml:
+        data:
+          columns_config: config/columns.yaml
+          raw_path: data/raw/HI-Small_Trans.csv
+          patterns_path: data/raw/HI-Small_Patterns.txt
+          end_date: '2022-09-10'
+          sample_rows:
+    outs:
+    - path: data/interim/excluded_tail.parquet
+      hash: md5
+      md5: 92fb274533b02223bf52bc346c69e8c7
+      size: 51586
+    - path: data/interim/transactions.parquet
+      hash: md5
+      md5: 5cee652e13fbf430203ae19fac8c6504
+      size: 164269813
+  circuits:
+    cmd: python -m aml.data.circuits
+    deps:
+    - path: data/interim/transactions.parquet
+      hash: md5
+      md5: 5cee652e13fbf430203ae19fac8c6504
+      size: 164269813
+    - path: data/raw/HI-Small_Patterns.txt
+      hash: md5
+      md5: 0a26e1834ffb9c11de238f97059ff44b
+      size: 323844
+    - path: src/aml/data/circuits.py
+      hash: md5
+      md5: 56c768a2e3daafbc32f5174fcb42ba8a
+      size: 3139
+    outs:
+    - path: data/interim/circuits.parquet
+      hash: md5
+      md5: d158f73f0374889c9f6f20cbeca5c41f
+      size: 112697
+  validate:
+    cmd: python -m aml.data.validate
+    deps:
+    - path: data/interim/transactions.parquet
+      hash: md5
+      md5: 5cee652e13fbf430203ae19fac8c6504
+      size: 164269813
+    - path: src/aml/data/schemas.py
+      hash: md5
+      md5: 1abb68ea7db9c3acc35cce5f9b2907ea
+      size: 2827
+    - path: src/aml/data/validate.py
+      hash: md5
+      md5: a97591bb25fd17a8a7b2d9d3ebd30d64
+      size: 2678
+    outs:
+    - path: reports/validation_report.json
+      hash: md5
+      md5: 6f9437273876a752deb31244aaa24a1e
+      size: 102
+  baseline:
+    cmd: python -m aml.models.baseline
+    deps:
+    - path: data/interim/transactions.parquet
+      hash: md5
+      md5: 5cee652e13fbf430203ae19fac8c6504
+      size: 164269813
+    - path: src/aml/data/split.py
+      hash: md5
+      md5: cac66cc58cec9060e3e35750adf61bc3
+      size: 4209
+    - path: src/aml/features/names.py
+      hash: md5
+      md5: 4f2d8a092c00b4e2ca3e1af8f8fd8dde
+      size: 1685
+    - path: src/aml/models/baseline.py
+      hash: md5
+      md5: d5ecb86303e41dfb370d182da1292859
+      size: 3370
+    params:
+      params.yaml:
+        alerts:
+          budget_per_day: 300
+        model.logreg:
+          C: 1.0
+          max_iter: 1000
+          class_weight: balanced
+        split:
+          train_frac: 0.6
+          valid_frac: 0.2
+          label_delay: 24h
+          min_positives_per_split: 100
+    outs:
+    - path: reports/baseline_metrics.json
+      hash: md5
+      md5: ac0bbee95abf406cdf459cc79f30b661
+      size: 808
+  features:
+    cmd: python -m aml.features.builder
+    deps:
+    - path: data/interim/transactions.parquet
+      hash: md5
+      md5: 5cee652e13fbf430203ae19fac8c6504
+      size: 164269813
+    - path: reports/validation_report.json
+      hash: md5
+      md5: 6f9437273876a752deb31244aaa24a1e
+      size: 102
+    - path: src/aml/features
+      hash: md5
+      md5: 298c880fbe4baa1913677060d17f24c3.dir
+      size: 47813
+      nfiles: 10
+    params:
+      params.yaml:
+        features:
+          windows:
+          - 6h
+          - 24h
+          - 72h
+          graph_window: 72h
+          graph_snapshot_freq: 1D
+          cycle_max_len: 3
+          graph_mode: adjacency
+          max_minutes: 45
+          eps: 1e-09
+    outs:
+    - path: data/processed/features.parquet
+      hash: md5
+      md5: 2cee7d10bddfd02a80fba986dc6f9228
+      size: 453591766
+    - path: reports/features_coverage.json
+      hash: md5
+      md5: 92374f3ddbd89f7d7edc96daeb93d4de
+      size: 1222
+  split:
+    cmd: python -m aml.data.split
+    deps:
+    - path: data/interim/circuits.parquet
+      hash: md5
+      md5: d158f73f0374889c9f6f20cbeca5c41f
+      size: 112697
+    - path: data/processed/features.parquet
+      hash: md5
+      md5: 2cee7d10bddfd02a80fba986dc6f9228
+      size: 453591766
+    - path: src/aml/data/split.py
+      hash: md5
+      md5: cac66cc58cec9060e3e35750adf61bc3
+      size: 4209
+    params:
+      params.yaml:
+        split:
+          train_frac: 0.6
+          valid_frac: 0.2
+          label_delay: 24h
+          min_positives_per_split: 100
+    outs:
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: afda5d25548d7ab5cfe401248ff2d2ba
+      size: 20383857
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: b3701f1da5cd3a10cae657656493c35b
+      size: 286034467
+    - path: data/processed/valid.parquet
+      hash: md5
+      md5: 7eb8c4e2a8e172030cd325854b23c871
+      size: 46254393
+    - path: reports/split_summary.json
+      hash: md5
+      md5: 3becb5402322a033f9600ad38d5be66f
+      size: 353
+  train:
+    cmd: python -m aml.models.train
+    deps:
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: b3701f1da5cd3a10cae657656493c35b
+      size: 286034467
+    - path: data/processed/valid.parquet
+      hash: md5
+      md5: 7eb8c4e2a8e172030cd325854b23c871
+      size: 46254393
+    - path: src/aml/models
+      hash: md5
+      md5: 5e9874a909249d687bd45e544efcbe37.dir
+      size: 79967
+      nfiles: 20
+    params:
+      params.yaml:
+        alerts:
+          budget_per_day: 300
+        automl:
+          time_budget_s: 120
+          metric: ap
+          estimator_list:
+          - lgbm
+          - xgboost
+        model:
+          seed: 42
+          weighting: none
+          main: lightgbm
+          lightgbm:
+            n_estimators: 400
+            learning_rate: 0.05
+            num_leaves: 63
+            min_child_samples: 50
+            subsample: 0.8
+            colsample_bytree: 0.8
+          xgboost:
+            n_estimators: 400
+            learning_rate: 0.05
+            max_depth: 6
+            subsample: 0.8
+            colsample_bytree: 0.8
+          logreg:
+            C: 1.0
+            max_iter: 1000
+            class_weight: balanced
+    outs:
+    - path: models/candidate
+      hash: md5
+      md5: 6c548db62ba79e183976f0cf642e5a7b.dir
+      size: 2807509
+      nfiles: 7
+  evaluate:
+    cmd: python -m aml.models.evaluate
+    deps:
+    - path: data/interim/circuits.parquet
+      hash: md5
+      md5: d158f73f0374889c9f6f20cbeca5c41f
+      size: 112697
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: afda5d25548d7ab5cfe401248ff2d2ba
+      size: 20383857
+    - path: models/candidate
+      hash: md5
+      md5: 6c548db62ba79e183976f0cf642e5a7b.dir
+      size: 2807509
+      nfiles: 7
+    - path: src/aml/models/evaluate.py
+      hash: md5
+      md5: 4675c09e11b39110ce6111744dd2a393
+      size: 4062
+    - path: src/aml/models/metrics.py
+      hash: md5
+      md5: ef27c3dc9109f150bbae4ea42d9e4f20
+      size: 5351
+    params:
+      params.yaml:
+        alerts:
+          budget_per_day: 300
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: d4368c4929ada1591b39c226dce96ae1
+      size: 516
+    - path: reports/pr_curve.csv
+      hash: md5
+      md5: 9119176ecbd458c15457c3992945d382
+      size: 223846

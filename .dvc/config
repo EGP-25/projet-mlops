@@ -1,0 +1,6 @@
+[core]
+    remote = onedrive
+['remote "localstorage"']
+    url = D:/aml-dvc-remote
+['remote "onedrive"']
+    url = C:\Users\fdfdx\OneDrive\aml-dvc-remote

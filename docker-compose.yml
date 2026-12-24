@@ -1,0 +1,39 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      AML_MODEL_DIR: /app/artifacts/champion
+      AML_DB_PATH: /app/data/app/aml.db
+    volumes:
+      - ./data/app:/app/data/app
+      - ./data/processed:/app/data/processed
+      - ./reports:/app/reports
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
+    env_file:
+      - .env
+    environment:
+      AML_API_URL: http://api:8000
+      AML_UI_PORT: "8080"
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.16.2
+    profiles: ["optional"]
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow:/mlflow
+    command: mlflow server --backend-store-uri sqlite:///mlflow/mlflow.db --default-artifact-root /mlflow/artifacts --host 0.0.0.0 --port 5000

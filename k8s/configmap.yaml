@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aml-config
+  namespace: aml
+data:
+  AML_MODEL_DIR: /app/artifacts/champion
+  AML_API_URL: http://aml-api:8000

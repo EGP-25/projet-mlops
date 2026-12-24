@@ -1,0 +1,27 @@
+dataset: ibm_aml
+raw_columns_in_order:
+  - Timestamp
+  - From Bank
+  - Account
+  - To Bank
+  - Account
+  - Amount Received
+  - Receiving Currency
+  - Amount Paid
+  - Payment Currency
+  - Payment Format
+  - Is Laundering
+rename:
+  timestamp: ts
+  from_bank: src_bank
+  account_from: src_account
+  to_bank: dst_bank
+  account_to: dst_account
+  amount_received: amount_received
+  receiving_currency: currency_received
+  amount_paid: amount_paid
+  payment_currency: currency_paid
+  payment_format: payment_format
+  is_laundering: label
+timestamp_format: "%Y/%m/%d %H:%M"
+time_kind: datetime

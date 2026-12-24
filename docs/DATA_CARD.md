@@ -1,0 +1,21 @@
+# Fiche données
+
+- Source officielle : Kaggle `ealtman2019/ibm-transactions-for-anti-money-laundering-aml`
+- Copie utilisée faute d'identifiants Kaggle : miroir Hugging Face `OsamaMIT/IBM-AML-HI-Small`
+- Licence : CDLA-Sharing-1.0
+- Date de téléchargement : 2026-12-22
+- Fichiers : `HI-Small_Trans.csv`, `HI-Small_Patterns.txt`
+- SHA-256 transactions : `B19D39F515523373F991B689C07E11E7B0B95C17A2C27A87D91584AE16C5B040`
+- SHA-256 motifs : `2C546B5CE6009E73851F0139AF053CF845F08BF92F3BC82FE1EB937DEC2EF39B`
+- Nature : données synthétiques, labels produits par un générateur
+- Période brute : 2022-09-01 à 2022-09-18
+- Lignes brutes : 5 078 345
+- Positifs bruts : 5 177 (0,1019 %)
+- Période retenue : jusqu'au 2022-09-10 inclus (`data.end_date`)
+- Lignes retenues : 5 077 237
+- Positifs retenus : 4 522
+- Queue exclue : 1 108 lignes après ingest, 655 positifs à l'audit, taux journaliers de 57 % à 73 %
+- Ingest du 2026-12-22 : 5 077 237 lignes retenues, 1 108 lignes dans `excluded_tail.parquet`
+- Circuits : 3 209 lignes de motifs, 2 554 appariées sur la période retenue ; les 655 non appariées sont toutes postérieures au 2022-09-10
+- Colonnes : voir `config/columns.yaml`, noms issus de `docs/audit_report.md`
+- Remote DVC par défaut : `onedrive`, dossier `C:\Users\fdfdx\OneDrive\aml-dvc-remote`, cache et remote alignés le 2026-12-24, y compris `artifacts/champion`. Une copie de développement reste sur `D:/aml-dvc-remote`. Sur une autre machine, synchroniser le dossier OneDrive puis pointer `dvc remote modify onedrive url` vers le chemin local obtenu. Repli : retélécharger les deux fichiers et vérifier les empreintes ci-dessus.

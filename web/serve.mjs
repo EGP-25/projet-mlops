@@ -1,4 +1,4 @@
-/** Sert la console React et relaie /api vers FastAPI sans exposer la clé au navigateur. */
+/** Sert la console React et relaie /api vers FastAPI. La session reste dans un cookie HttpOnly. */
 
 import fs from "node:fs";
 import http from "node:http";
@@ -9,25 +9,6 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.join(rootDir, "dist");
 const port = Number(process.env.AML_UI_PORT || "8080");
 const apiUrl = process.env.AML_API_URL || "http://127.0.0.1:8000";
-
-function localApiKeys() {
-  if (process.env.AML_API_KEYS) {
-    return process.env.AML_API_KEYS;
-  }
-  const envPath = path.resolve(rootDir, "..", ".env");
-  if (!fs.existsSync(envPath)) {
-    return "";
-  }
-  for (const raw of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
-    const line = raw.trim();
-    if (line.startsWith("AML_API_KEYS=")) {
-      return line.slice("AML_API_KEYS=".length);
-    }
-  }
-  return "";
-}
-
-const apiKey = localApiKeys().split(",")[0]?.trim() || "";
 
 const MIME = {
   ".css": "text/css; charset=utf-8",
@@ -59,15 +40,23 @@ async function proxyApi(req, res) {
   if (req.headers["content-type"]) {
     headers["content-type"] = req.headers["content-type"];
   }
-  if (apiKey) {
-    headers["x-api-key"] = apiKey;
+  if (req.headers.cookie) {
+    headers.cookie = req.headers.cookie;
+  }
+  if (req.headers.authorization) {
+    headers.authorization = req.headers.authorization;
   }
   const body = req.method === "GET" || req.method === "HEAD" ? undefined : await readBody(req);
   const response = await fetch(target, { method: req.method, headers, body });
   const payload = Buffer.from(await response.arrayBuffer());
-  send(res, response.status, payload, {
+  const outgoing = {
     "content-type": response.headers.get("content-type") || "application/json",
-  });
+  };
+  const cookies = typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [];
+  if (cookies.length) {
+    outgoing["set-cookie"] = cookies;
+  }
+  send(res, response.status, payload, outgoing);
 }
 
 function safeFile(urlPath) {

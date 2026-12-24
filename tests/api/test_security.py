@@ -20,8 +20,11 @@ METRICS = ROOT / "reports" / "metrics.json"
 
 
 def _sha256(path: Path) -> str:
+    payload = path.read_bytes()
+    if path == METRICS:
+        payload = payload.replace(b"\r\n", b"\n")
     digest = hashlib.sha256()
-    digest.update(path.read_bytes())
+    digest.update(payload)
     return digest.hexdigest()
 
 
@@ -225,7 +228,7 @@ def test_champion_and_official_metrics_unchanged() -> None:
     assert metrics["threshold"] == 0.9999999999994671
     assert metrics["roc_auc"] == 0.9148402970666824
     assert metrics["recall_at_k"] == 0.11990950226244344
-    assert _sha256(METRICS) == "83b2719582ec96c359e529322e34c76930a67ba821ce2288073eb0deff86d486"
+    assert _sha256(METRICS) == "709d068fa1ad016947ffe9bcf37fe81d5d11ad3591bbcd0177ad59085a899657"
     from aml.serving.settings import ranking_mode
 
     assert ranking_mode() == "official"

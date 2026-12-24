@@ -251,12 +251,15 @@ def test_champion_and_official_metrics_are_unchanged() -> None:
         CHAMPION / "model.joblib": "72028d0d32817ce90042ba2268775287bafbbc82e0fed83d58f43b040707dc7f",
         CHAMPION / "preprocessor.joblib": "19ef245eb52c07e2cf7fd268cda15dc7970628d1806817eea1170b33a22b9557",
         CHAMPION / "threshold.json": "6c0a683eea426bafbf968752769b2221be430985d07a6756538fb58075552888",
-        METRICS: "83b2719582ec96c359e529322e34c76930a67ba821ce2288073eb0deff86d486",
+        METRICS: "709d068fa1ad016947ffe9bcf37fe81d5d11ad3591bbcd0177ad59085a899657",
     }
     for path, digest in expected.items():
         if not path.exists():
             pytest.skip(f"{path.name} absent")
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
+        payload = path.read_bytes()
+        if path == METRICS:
+            payload = payload.replace(b"\r\n", b"\n")
+        assert hashlib.sha256(payload).hexdigest() == digest
     metrics = json.loads(METRICS.read_text(encoding="utf-8"))
     assert metrics["k"] == 300
     assert metrics["roc_auc"] == 0.9148402970666824

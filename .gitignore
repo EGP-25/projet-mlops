@@ -1,0 +1,32 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.env
+data/app/
+data/raw/*.csv
+data/raw/*.txt
+data/interim/
+data/processed/
+mlflow/
+models/
+artifacts/champion/
+reports/drift/
+reports/shap_global.png
+reports/latency.json
+*.egg-info/
+dist/
+build/
+.dvc/cache/
+.dvc/tmp/
+web/node_modules/
+web/dist/
+vendor/wheels/*.whl
+vendor/*.deb
+mlruns/
+files/
+files.zip
+code (3)/
+code (3).zip

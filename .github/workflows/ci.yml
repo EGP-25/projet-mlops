@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pip install -e .
+      - run: ruff check src tests scripts
+      - run: pytest -q
+
+  metrics-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pyyaml
+      - run: python scripts/check_metrics.py
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dev.txt
+      - run: pip install -e .
+      - run: python scripts/make_mini_champion.py
+      - run: docker build -f Dockerfile.api -t aml-api:ci .
+      - run: docker run -d --name aml-api -p 8000:8000 -e AML_API_KEYS=ci-test-key aml-api:ci
+      - run: python scripts/wait_health.py
+      - run: python scripts/latency_check.py --short --ci
+        env:
+          AML_API_KEYS: ci-test-key
+          AML_API_URL: http://localhost:8000
+      - run: docker rm -f aml-api

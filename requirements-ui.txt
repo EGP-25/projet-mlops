@@ -1,0 +1,1 @@
+# La console analyste se construit depuis web/package.json (React, TypeScript, Vite).

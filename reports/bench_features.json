@@ -1,0 +1,9 @@
+{
+  "rows": 250000,
+  "window_seconds": 6.969846199999665,
+  "graph": {
+    "adjacency": 0.25352209999982733,
+    "networkx": 0.20421249999981228
+  },
+  "configured_graph_mode": "adjacency"
+}
